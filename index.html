@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Calculate French household tax shares (parts fiscales), marginal tax bracket (TMI), and plafonnement du quotient familial cap savings locally and offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Quotient Familial — France Tax Shares Calculator">
+  <meta property="og:description" content="100% local French income tax calculator: parts fiscales, 2026 brackets, TMI, décote and plafonnement cap savings.">
+  <title>Quotient Familial</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="title-row">
+          <h1 data-text="appTitle">Quotient Familial</h1>
+          <span class="region-tag" dir="ltr" data-text="regionBadge">FR · 2026</span>
+        </div>
+        <p class="subtitle" data-text="subtitle">Impôt sur le revenu · Barème 2026 (revenus 2025)</p>
+        <div class="meta-line" dir="ltr">
+          <span id="version">v001</span><span> · Beta</span> <span class="byline">by TaiOne</span>
+        </div>
+      </div>
+      <button id="help" type="button" aria-label="Aide et paramètres" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span id="errorText" data-text="errorRecovery"></span>
+      <button id="errorReset" type="button" data-text="resetBtn">Réinitialiser</button>
+    </div>
+
+    <div class="workspace">
+      <section class="card result-card" aria-live="polite">
+        <div class="hero-metrics">
+          <div class="metric-primary">
+            <span class="metric-label" data-text="partsTitle">Parts fiscales</span>
+            <output id="partsOut" class="num-hero" dir="ltr">2,00</output>
+          </div>
+          <div class="metric-primary metric-tax">
+            <span class="metric-label" data-text="taxTitle">Impôt estimé</span>
+            <output id="taxOut" class="num-hero" dir="ltr">0 €</output>
+          </div>
+        </div>
+
+        <div class="secondary-metrics">
+          <div class="stat-box">
+            <span class="stat-label" data-text="tmiTitle">Tranche marginale (TMI)</span>
+            <strong id="tmiOut" class="num-stat" dir="ltr">0 %</strong>
+            <small id="tmiNote" class="stat-sub" hidden></small>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label" data-text="effectiveRateTitle">Taux moyen</span>
+            <strong id="rateOut" class="num-stat" dir="ltr">0,0 %</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label" data-text="qfSavingsTitle">Économie du quotient</span>
+            <strong id="savingsOut" class="num-stat" dir="ltr">0 €</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label" data-text="quotientTitle">Quotient par part</span>
+            <strong id="quotientOut" class="num-stat" dir="ltr">0 €</strong>
+          </div>
+        </div>
+
+        <div id="plafBanner" class="plaf-banner" data-tone="neutral">
+          <span id="plafText"></span>
+        </div>
+
+        <div id="extraNote" class="extra-note" hidden></div>
+
+        <div class="result-actions">
+          <button id="shareBtn" type="button" class="btn-primary">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M10.5 2.5 13.5 5.5 10.5 8.5M13.5 5.5H7a3.5 3.5 0 0 0-3.5 3.5v2M2.5 11.5v1a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span data-text="shareBtn">Partager l’estimation</span>
+          </button>
+          <button id="resetBtn" type="button" class="btn-secondary" data-text="resetBtn">Réinitialiser</button>
+        </div>
+      </section>
+
+      <section class="card controls-card">
+        <div class="field-group">
+          <label for="incomeInput" class="field-label" data-text="incomeLabel">Revenu net imposable annuel</label>
+          <p class="field-hint" data-text="incomeHint">Total du foyer fiscal après abattement de 10 % ou frais réels</p>
+          <div class="income-row">
+            <div class="input-wrap">
+              <input id="incomeInput" type="text" inputmode="numeric" autocomplete="off" value="65000" aria-describedby="incomeHint">
+              <span class="currency-unit" dir="ltr">€</span>
+            </div>
+          </div>
+          <div class="presets-row" role="group" aria-label="Exemples rapides">
+            <button type="button" class="preset-chip" data-preset="30000" dir="ltr">30 000 €</button>
+            <button type="button" class="preset-chip" data-preset="55000" dir="ltr">55 000 €</button>
+            <button type="button" class="preset-chip" data-preset="90000" dir="ltr">90 000 €</button>
+            <button type="button" class="preset-chip" data-preset="150000" dir="ltr">150 000 €</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label" data-text="statusLabel">Situation familiale</span>
+          <div class="segmented" role="radiogroup" aria-label="Situation familiale">
+            <button id="statusSingle" type="button" class="seg-btn" role="radio" aria-checked="false" data-status="single">
+              <span data-text="statusSingle">Seul(e)</span>
+              <small data-text="statusSingleSub">1 part</small>
+            </button>
+            <button id="statusCouple" type="button" class="seg-btn is-active" role="radio" aria-checked="true" data-status="couple">
+              <span data-text="statusCouple">Couple</span>
+              <small data-text="statusCoupleSub">Marié / Pacsé · 2 parts</small>
+            </button>
+            <button id="statusWidowed" type="button" class="seg-btn" role="radio" aria-checked="false" data-status="widowed">
+              <span data-text="statusWidowed">Veuf / Veuve</span>
+              <small data-text="statusWidowedSub">1 ou 2 parts</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="steppers-grid">
+          <div class="stepper-row">
+            <div class="stepper-info">
+              <span class="field-label" data-text="childrenLabel">Enfants à charge exclusive</span>
+              <small class="field-hint" data-text="childrenHint">0,5 part les 2 premiers · 1 part dès le 3e</small>
+            </div>
+            <div class="stepper-ctrl" dir="ltr">
+              <button id="childrenDec" type="button" class="step-btn" aria-label="−1">−</button>
+              <output id="childrenOut" class="step-val">0</output>
+              <button id="childrenInc" type="button" class="step-btn" aria-label="+1">+</button>
+            </div>
+          </div>
+
+          <div class="stepper-row">
+            <div class="stepper-info">
+              <span class="field-label" data-text="sharedLabel">Enfants en garde alternée</span>
+              <small class="field-hint" data-text="sharedHint">0,25 part les 2 premiers · 0,5 part dès le 3e</small>
+            </div>
+            <div class="stepper-ctrl" dir="ltr">
+              <button id="sharedDec" type="button" class="step-btn" aria-label="−1">−</button>
+              <output id="sharedOut" class="step-val">0</output>
+              <button id="sharedInc" type="button" class="step-btn" aria-label="+1">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label" data-text="optionsLabel">Cases particulières</span>
+          <div class="toggles-list">
+            <button id="caseTBtn" type="button" class="toggle-chip" aria-pressed="false" disabled>
+              <span class="toggle-main">
+                <strong data-text="caseT">Parent isolé (Case T)</strong>
+                <small data-text="caseTHint">Personne seule élevant au moins 1 enfant (+0,5 part)</small>
+              </span>
+              <span class="toggle-state" aria-hidden="true"></span>
+            </button>
+            <button id="invalidityBtn" type="button" class="toggle-chip" aria-pressed="false">
+              <span class="toggle-main">
+                <strong data-text="caseInvalidity">Invalidité / CMI / Ancien combattant</strong>
+                <small data-text="caseInvalidityHint">Demi-part supplémentaire (+0,5 part)</small>
+              </span>
+              <span class="toggle-state" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <details class="card breakdown-card" open>
+      <summary data-text="breakdownTitle">Détail par tranches & double liquidation</summary>
+      <div class="breakdown-content">
+        <div class="table-scroll">
+          <table class="brackets-table">
+            <thead>
+              <tr>
+                <th data-text="colBracket">Tranche (par part)</th>
+                <th data-text="colRate">Taux</th>
+                <th data-text="colBase">Assiette / part</th>
+                <th data-text="colTax">Impôt foyer</th>
+              </tr>
+            </thead>
+            <tbody id="bracketsBody"></tbody>
+          </table>
+        </div>
+
+        <dl class="liquidation-list" id="liquidationList"></dl>
+      </div>
+    </details>
+
+    <p class="disclaimer-line" data-text="disclaimerMain"></p>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Aide et paramètres</h2>
+      <button id="close" aria-label="Fermer">×</button>
+    </form>
+
+    <div class="dialog-settings">
+      <label for="language" data-text="helpSettingsTitle">Langue et préférences</label>
+      <select id="language" aria-label="Langue"></select>
+    </div>
+
+    <section class="help-section">
+      <h3 data-text="helpScaleTitle">Barème et plafonds 2026 retenus</h3>
+      <p data-text="helpScaleBody"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="helpPrivacyTitle">Confidentialité et calcul hors ligne</h3>
+      <p data-text="helpPrivacyBody"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="helpDisclaimerTitle">Avertissement légal</h3>
+      <p data-text="helpDisclaimerBody"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Rechercher et installer les mises à jour</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="fr-quotient-familial.html">
+      <span data-text="download">Télécharger le fichier HTML hors ligne</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Historique des versions</summary>
+      <div class="current-version"><span data-text="pastCurrent">Version actuelle</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Voir toutes les versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=fr-quotient-familial&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+</body>
+</html>
