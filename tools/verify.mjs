@@ -89,7 +89,9 @@ test('one portable file with same version and full license', () => {
   assert.ok(html.includes(read('LICENSE').trimEnd()));
   assert.match(read('version.js').trim(), /^const RELEASE = 'v(?:\d{3}|[1-9]\d{3,})';$/);
   assert.ok(html.includes(read('version.js').trim()));
-  const stripped = html.replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, '');
+  const homeLink = "<a id=\"moreApps\" href=\"https://peterkuo.github.io/webApps/\" target=\"_blank\" rel=\"noopener noreferrer\" data-text=\"moreApps\">Autres applications de TaiOne</a>";
+  assert.ok(html.includes(homeLink));
+  const stripped = html.replace(homeLink, '').replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, '');
   assert.doesNotMatch(stripped, /(?:href|src)\s*=|goatcounter|google-site-verification/i);
   assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=[^"&]+&amp;lang=en"/);
   assert.doesNotMatch(read('style.css'), /@import\b|url\(/i);
@@ -355,6 +357,11 @@ test('archive builder refuses networked, unlicensed or unsupported storage copie
   const version = html.match(/const RELEASE = '(v\d+)';/)[1];
   assert.match(fixedHTML(html, version, license), /Content-Security-Policy/);
   assert.throws(() => fixedHTML(html + 'fetch(url)', version, license));
+  const home = "<a id=\"moreApps\" href=\"https://peterkuo.github.io/webApps/\" target=\"_blank\" rel=\"noopener noreferrer\" data-text=\"moreApps\">Autres applications de TaiOne</a>";
+  assert.throws(() => fixedHTML(html + home, version, license));
+  for (const suffix of ['?r=65000', '#income', 'other/']) {
+    assert.throws(() => fixedHTML(html.replace(home, home.replace('webApps/', 'webApps/' + suffix)), version, license));
+  }
   assert.throws(() => fixedHTML(html, version, ''));
   assert.throws(() => fixedHTML(html + 'localStorage.clear()', version, license));
 });
@@ -385,4 +392,25 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     const wired = new RegExp(`(['"\`#])${escaped}\\b`).test(scripts);
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
+});
+
+test('whole euros require complete locale-aware grouping', () => {
+  const { parseIncome } = require('../app.js');
+  for (const lang of ['en','fr']) {
+    for (const bad of ['65000,50','65000.50','1,2,3','−1','-1','', '1 23','50000001']) assert.equal(parseIncome(bad,lang),null);
+    for (const ok of ['65000','65 000','65 000']) assert.equal(parseIncome(ok,lang),65000);
+  }
+  assert.equal(parseIncome('65,000','en'),65000);
+  assert.equal(parseIncome('65,000','fr'),null);
+});
+
+test('annual source and review boundary', () => {
+  const law = createRequire(import.meta.url)('../app.js');
+  assert.equal(law.LAW_META.region, 'FR');
+  assert.equal(law.LAW_META.effectiveFrom, '2026-02-21');
+  assert.equal(law.LAW_META.officialUrl, 'https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053542636/2026-08-26');
+  const day = new Date('2027-01-01T00:00:00');
+  assert.equal(law.isLawReviewDue(new Date(+day - 1)),false);
+  assert.equal(law.isLawReviewDue(day),true);
+  assert.equal(law.isLawReviewDue(new Date(+day + 86400000)),true);
 });

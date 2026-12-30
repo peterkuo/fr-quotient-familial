@@ -1,0 +1,569 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "fr-quotient-familial",
+  "cases": [
+    {
+      "id": "FR-QF-SINGLE-30K-NO-DECOTE",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "fr-ir-2026-rev2025",
+      "sourceRefs": [
+        "CGI-art-197",
+        "fr-quotient-familial/tools/verify.mjs"
+      ],
+      "input": {
+        "income": "30000",
+        "status": "single",
+        "children": "0",
+        "sharedChildren": "0",
+        "isolated": false,
+        "invalidity": false
+      },
+      "expected": {
+        "totalPartsCent": "100",
+        "baremeTmiPct": "30",
+        "isCapped": false,
+        "decoteEur": "0",
+        "netTaxEur": "2104"
+      },
+      "derivation": [
+        "1.00 part -> quotient = 30,000 EUR",
+        "Tranche 11%: (29,579 - 11,600) * 11% = 17,979 * 0.11 = 1,977.69 EUR",
+        "Tranche 30%: (30,000 - 29,579) * 30% = 421 * 0.30 = 126.30 EUR",
+        "Impôt brut = 2,103.99 EUR >= seuil décote célibataire (1,982 EUR) -> décote = 0",
+        "Arrondi euro le plus proche (CGI art. 1657): round_half_up(2,103.99) = 2,104 EUR"
+      ]
+    },
+    {
+      "id": "FR-QF-COUPLE-2KIDS-120K-PLAFONNE",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "fr-ir-2026-rev2025",
+      "sourceRefs": [
+        "CGI-art-197-I-2",
+        "fr-quotient-familial/tools/verify.mjs"
+      ],
+      "input": {
+        "income": "120000",
+        "status": "couple",
+        "children": "2",
+        "sharedChildren": "0",
+        "isolated": false,
+        "invalidity": false
+      },
+      "expected": {
+        "totalPartsCent": "300",
+        "refPartsCent": "200",
+        "isCapped": true,
+        "maxAdvantageEur": "3614",
+        "qfSavingsEur": "3614",
+        "plafondImpactEur": "3282",
+        "netTaxEur": "18594"
+      },
+      "derivation": [
+        "Couple + 2 enfants à charge exclusive = 2.00 + 2 * 0.50 = 3.00 parts (référence = 2.00 parts)",
+        "Impôt référence (2 parts, quotient 60,000): (1,977.69 + 30,421 * 0.30) * 2 = 11,103.99 * 2 = 22,207.98 EUR",
+        "Impôt sans plafond (3 parts, quotient 40,000): (1,977.69 + 10,421 * 0.30) * 3 = 5,103.99 * 3 = 15,311.97 EUR",
+        "Avantage brut = 6,896.01 EUR > plafond 2 * 1,807 = 3,614 EUR -> plafonné!",
+        "Impôt après plafonnement = 22,207.98 - 3,614 = 18,593.98 -> netTax = 18,594 EUR; surcoût plafond = round(18,593.98 - 15,311.97) = 3,282 EUR"
+      ]
+    },
+    {
+      "id": "FR-QF-CASE-T-1EXCL-80K-CAPPED",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "fr-ir-2026-rev2025",
+      "sourceRefs": [
+        "CGI-art-195",
+        "CGI-art-197-I-2",
+        "fr-quotient-familial/tools/verify.mjs"
+      ],
+      "input": {
+        "income": "80000",
+        "status": "single",
+        "children": "1",
+        "sharedChildren": "0",
+        "isolated": true,
+        "invalidity": false
+      },
+      "expected": {
+        "totalPartsCent": "200",
+        "maxAdvantageEur": "4262",
+        "isCapped": true,
+        "qfSavingsEur": "4262",
+        "netTaxEur": "12842"
+      },
+      "derivation": [
+        "Parent isolé (Case T) + 1 enfant exclusif = 1.00 + 0.50 + 0.50 = 2.00 parts; plafond spécifique 1er enfant = 4,262 EUR",
+        "Impôt référence (1 part, 80,000): 1,977.69 + (80,000 - 29,579) * 0.30 = 1,977.69 + 15,126.30 = 17,103.99 EUR",
+        "Impôt sans plafond (2 parts, quotient 40,000): 5,103.99 * 2 = 10,207.98 EUR",
+        "Plancher plafonné = 17,103.99 - 4,262 = 12,841.99 EUR > 10,207.98 -> netTax = 12,842 EUR"
+      ]
+    },
+    {
+      "id": "FR-QF-CASE-T-1SHARED-70K-CAPPED",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "fr-ir-2026-rev2025",
+      "sourceRefs": [
+        "CGI-art-194-II",
+        "CGI-art-197-I-2"
+      ],
+      "input": {
+        "income": "70000",
+        "status": "single",
+        "children": "0",
+        "sharedChildren": "1",
+        "isolated": true,
+        "invalidity": false
+      },
+      "expected": {
+        "totalPartsCent": "150",
+        "maxAdvantageEur": "2131",
+        "isCapped": true,
+        "plafondImpactEur": "1317",
+        "netTaxEur": "11973"
+      },
+      "derivation": [
+        "Parent isolé (Case T) + 1 enfant en garde alternée = 1.00 + 0.25 + 0.25 = 1.50 part; plafond 1er enfant partagé = 2,131 EUR",
+        "Impôt référence (1 part, 70,000): 1,977.69 + 40,421 * 0.30 = 14,103.99 EUR",
+        "Impôt sans plafond (1.5 part): tranche 11% = 17,979 * 1.5 * 0.11 = 2,966.535; tranche 30% = (70,000 - 44,368.50) * 0.30 = 7,689.45 -> total = 10,655.985 EUR",
+        "Plancher plafonné = 14,103.99 - 2,131 = 11,972.99 EUR -> netTax = 11,973 EUR; surcoût plafond = round(11,972.99 - 10,655.985) = 1,317 EUR"
+      ]
+    },
+    {
+      "id": "FR-QF-CASE-T-2SHARED-100K-CGI194",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "fr-ir-2026-rev2025",
+      "sourceRefs": [
+        "CGI-art-194-II",
+        "CGI-art-197-I-2"
+      ],
+      "input": {
+        "income": "100000",
+        "status": "single",
+        "children": "0",
+        "sharedChildren": "2",
+        "isolated": true,
+        "invalidity": false
+      },
+      "expected": {
+        "totalPartsCent": "200",
+        "maxAdvantageEur": "4262",
+        "isCapped": true,
+        "qfSavingsEur": "4262",
+        "netTaxEur": "20539"
+      },
+      "derivation": [
+        "CGI art. 194 II: parent isolé n'entretenant que des enfants en résidence alternée -> +0,50 part dès 2 enfants (1.00 + 0.25 + 0.25 + 0.50 = 2.00 parts)",
+        "CGI art. 197 I-2: plafond spécifique de 2,131 EUR pour chacun des 2 premiers enfants partagés -> 2 * 2,131 = 4,262 EUR",
+        "Impôt référence (1 part, 100,000): 1,977.69 + 16,499.40 + 15,423 * 0.41 = 24,800.52 EUR",
+        "Plancher plafonné = 24,800.52 - 4,262 = 20,538.52 EUR (> sans plafond 16,207.98 EUR) -> netTax = 20,539 EUR (corrige le bug historique 21,766 EUR)"
+      ]
+    },
+    {
+      "id": "FR-QF-CASE-T-3SHARED-120K-CGI197",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "fr-ir-2026-rev2025",
+      "sourceRefs": [
+        "CGI-art-194-II",
+        "CGI-art-197-I-2"
+      ],
+      "input": {
+        "income": "120000",
+        "status": "single",
+        "children": "0",
+        "sharedChildren": "3",
+        "isolated": true,
+        "invalidity": false
+      },
+      "expected": {
+        "totalPartsCent": "250",
+        "maxAdvantageEur": "6069",
+        "isCapped": true,
+        "qfSavingsEur": "6069",
+        "netTaxEur": "26932"
+      },
+      "derivation": [
+        "3 enfants en garde alternée + Case T = 1.00 + (0.25 + 0.25 + 0.50) + 0.50 = 2.50 parts",
+        "Plafond légal = 2 * 2,131 (2 premiers partagés) + 1 * 1,807 (3e enfant partagé = 0,50 part) = 6,069 EUR",
+        "Impôt référence (1 part, 120,000): 18,477.09 + 35,423 * 0.41 = 33,000.52 EUR",
+        "Plancher plafonné = 33,000.52 - 6,069 = 26,931.52 EUR -> netTax = 26,932 EUR"
+      ]
+    },
+    {
+      "id": "FR-QF-CASE-T-MIXED-1EXCL-1SHARED-90K",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "fr-ir-2026-rev2025",
+      "sourceRefs": [
+        "CGI-art-194",
+        "CGI-art-197-I-2"
+      ],
+      "input": {
+        "income": "90000",
+        "status": "single",
+        "children": "1",
+        "sharedChildren": "1",
+        "isolated": true,
+        "invalidity": false
+      },
+      "expected": {
+        "totalPartsCent": "225",
+        "maxAdvantageEur": "5166",
+        "isCapped": true,
+        "netTaxEur": "15535"
+      },
+      "derivation": [
+        "1 enfant exclusif (rang 1: +0.50) + 1 enfant partagé (rang 2: +0.25) + Case T (+0.50) = 2.25 parts",
+        "Plafond légal = 4,262 (1er enfant exclusif) + 903.50 (quart de part enfant partagé) = 5,165.50 EUR -> maxAdvantageEur = 5,166 EUR",
+        "Impôt référence (1 part, 90,000): 18,477.09 + 5,423 * 0.41 = 20,700.52 EUR",
+        "Plancher plafonné = 20,700.52 - 5,165.50 = 15,535.02 EUR -> netTax = 15,535 EUR"
+      ]
+    },
+    {
+      "id": "FR-QF-MIXED-CUSTODY-2P75-55K",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "fr-ir-2026-rev2025",
+      "sourceRefs": [
+        "CGI-art-194",
+        "fr-quotient-familial/tools/verify.mjs"
+      ],
+      "input": {
+        "income": "55000",
+        "status": "couple",
+        "children": "1",
+        "sharedChildren": "1",
+        "isolated": false,
+        "invalidity": false
+      },
+      "expected": {
+        "totalPartsCent": "275",
+        "quotientEur": "20000",
+        "isCapped": false,
+        "decoteEur": "333",
+        "netTaxEur": "2208"
+      },
+      "derivation": [
+        "Couple (2.00) + 1 enfant exclusif (0.50) + 1 enfant garde alternée rang 2 (0.25) = 2.75 parts",
+        "Quotient = 55,000 / 2.75 = 20,000 EUR exact",
+        "Impôt par part = (20,000 - 11,600) * 11% = 8,400 * 0.11 = 924 EUR; foyer = 924 * 2.75 = 2,541 EUR (< seuil décote couple 3,277 EUR)",
+        "Décote couple = 1,483 - 0.4525 * 2,541 = 1,483 - 1,149.8025 = 333.1975 EUR -> decoteEur = 333 EUR; netTax = round(2,541 - 333.1975) = 2,208 EUR"
+      ]
+    },
+    {
+      "id": "FR-QF-LOW-INCOME-DECOTE-20K",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "fr-ir-2026-rev2025",
+      "sourceRefs": [
+        "CGI-art-197-I-4",
+        "fr-quotient-familial/tools/verify.mjs"
+      ],
+      "input": {
+        "income": "20000",
+        "status": "single",
+        "children": "0",
+        "sharedChildren": "0",
+        "isolated": false,
+        "invalidity": false
+      },
+      "expected": {
+        "totalPartsCent": "100",
+        "unplafTaxEur": "924",
+        "decoteEur": "479",
+        "netTaxEur": "445"
+      },
+      "derivation": [
+        "1.00 part -> impôt brut = (20,000 - 11,600) * 11% = 8,400 * 0.11 = 924 EUR (< 1,982 EUR)",
+        "Décote célibataire = 897 - 0.4525 * 924 = 897 - 418.11 = 478.89 EUR -> decoteEur = 479 EUR",
+        "Impôt net = round_half_up(924 - 478.89) = round_half_up(445.11) = 445 EUR"
+      ]
+    },
+    {
+      "id": "FR-QF-WIDOWED-1KID-100K",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "fr-ir-2026-rev2025",
+      "sourceRefs": [
+        "CGI-art-194-I",
+        "CGI-art-197-I-2",
+        "fr-quotient-familial/tools/verify.mjs"
+      ],
+      "input": {
+        "income": "100000",
+        "status": "widowed",
+        "children": "1",
+        "sharedChildren": "0",
+        "isolated": false,
+        "invalidity": false
+      },
+      "expected": {
+        "totalPartsCent": "250",
+        "maxAdvantageEur": "7432",
+        "isCapped": true,
+        "qfSavingsEur": "7432",
+        "netTaxEur": "17369"
+      },
+      "derivation": [
+        "Veuf/veuve avec 1 enfant à charge = maintien conjugal (2.00 parts) + 0.50 = 2.50 parts (référence = 1.00 part)",
+        "Plafond légal = (1.00 + 0.50) * 2 * 1,807 + bonus veuf 2,011 = 5,421 + 2,011 = 7,432 EUR (5,625 + 1,807 = 7,432 EUR)",
+        "Impôt référence (1 part, 100,000): 1,977.69 + 54,998 * 0.30 + (100,000 - 84,577) * 0.41 = 1,977.69 + 16,499.40 + 6,323.43 = 24,800.52 EUR",
+        "Impôt sans plafond (2.5 parts, quotient 40,000): 5,103.99 * 2.5 = 12,759.975 EUR; avantage 12,040.545 > 7,432 -> plafonné!",
+        "Impôt après plafonnement = 24,800.52 - 7,432 = 17,368.52 EUR -> netTax = 17,369 EUR"
+      ]
+    },
+    {
+      "id": "FR-QF-EXACT-HALF-EURO-84578",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "fr-ir-2026-rev2025",
+      "sourceRefs": [
+        "CGI-art-197",
+        "CGI-art-1649-undecies",
+        "CGI-art-1657"
+      ],
+      "input": {
+        "income": "84578",
+        "status": "single",
+        "children": "0",
+        "sharedChildren": "0",
+        "isolated": false,
+        "invalidity": false
+      },
+      "expected": {
+        "unplafTaxEur": "18478",
+        "baseTaxEur": "18478",
+        "netTaxEur": "18478"
+      },
+      "derivation": [
+        "1.00 part -> tranche 11% = 17,979 * 0.11 = 1,977.69 EUR",
+        "tranche 30% = (84,577 - 29,579) * 0.30 = 54,998 * 0.30 = 16,499.40 EUR",
+        "tranche 41% = (84,578 - 84,577) * 0.41 = 1 * 0.41 = 0.41 EUR",
+        "Somme exacte = 1,977.69 + 16,499.40 + 0.41 = 18,477.50 EUR exact (corrige la dérive IEEE-754 float 18477.499999999996)",
+        "Selon CGI art. 1649 undecies / 1657, la fraction de 0,50 € est comptée pour 1 -> 18,478 EUR"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "FR-QF-AMOUNT-001: Whole non-negative EUR up to 50,000,000 with French space/NNBSP grouping and comma/dot decimal rejection",
+      "digits": 0,
+      "decimal": ",",
+      "allowGrouping": false,
+      "allowSpaceGrouping": true,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "50000000",
+      "grouped": [
+        "65 000",
+        65000
+      ],
+      "extra": [
+        [
+          "65 000",
+          65000
+        ],
+        [
+          "65000,50",
+          null
+        ],
+        [
+          "65000.50",
+          null
+        ],
+        [
+          "65,000",
+          null
+        ],
+        [
+          "65.000",
+          null
+        ],
+        [
+          "1 23",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "50000000",
+          50000000
+        ],
+        [
+          "50000001",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "incomeField": {
+        "basis": "FR-QF-FIELD-INCOME-001: Invalid EUR income retracts netTaxEur and recovers cleanly",
+        "field": "income",
+        "outputId": "netTaxEur",
+        "valid": [
+          "65000",
+          5708
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "65000,50",
+            null
+          ],
+          [
+            "65000.50",
+            null
+          ],
+          [
+            "1 23",
+            null
+          ],
+          [
+            "50000001",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "65 000",
+            5708
+          ]
+        ]
+      },
+      "childrenField": {
+        "basis": "FR-QF-FIELD-CHILDREN-001: Out-of-range or non-integer children count retracts totalPartsCent",
+        "field": "children",
+        "outputId": "totalPartsCent",
+        "valid": [
+          "2",
+          300
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "13",
+            null
+          ],
+          [
+            "1.5",
+            null
+          ],
+          [
+            "0",
+            200
+          ],
+          [
+            "3",
+            400
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "bracket11And30Boundary": {
+        "basis": "FR-QF-BAREME-2026-THRESHOLDS: CGI art. 197 single-share 11,600 EUR (0%->11%) and 29,579 EUR (11%->30%) thresholds",
+        "field": "income",
+        "outputId": "baremeTmiPct",
+        "before": [
+          {
+            "status": "single",
+            "income": "11600"
+          },
+          0
+        ],
+        "at": [
+          {
+            "status": "single",
+            "income": "11601"
+          },
+          11
+        ],
+        "after": [
+          {
+            "status": "single",
+            "income": "29580"
+          },
+          30
+        ]
+      },
+      "plafonnementCrossoverBoundary": {
+        "basis": "FR-QF-PLAFONNEMENT-CROSSOVER-71466: Couple with 2 children hits 3,614 EUR advantage cap at 71,466 EUR",
+        "field": "income",
+        "outputId": "isCapped",
+        "before": [
+          {
+            "status": "couple",
+            "children": "2",
+            "income": "71465"
+          },
+          false
+        ],
+        "at": [
+          {
+            "status": "couple",
+            "children": "2",
+            "income": "71466"
+          },
+          true
+        ],
+        "after": [
+          {
+            "status": "couple",
+            "children": "2",
+            "income": "71467"
+          },
+          true
+        ]
+      },
+      "exactHalfEuroRoundingBoundary": {
+        "basis": "FR-QF-HALF-EURO-84578: CGI art. 1649 undecies / 1657 exact 0.50 EUR half-up rounding at 84,578 EUR single",
+        "field": "income",
+        "outputId": "netTaxEur",
+        "before": [
+          {
+            "status": "single",
+            "income": "84577"
+          },
+          18477
+        ],
+        "at": [
+          {
+            "status": "single",
+            "income": "84578"
+          },
+          18478
+        ],
+        "after": [
+          {
+            "status": "single",
+            "income": "84581"
+          },
+          18479
+        ]
+      }
+    }
+  }
+}

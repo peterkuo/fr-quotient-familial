@@ -17,6 +17,9 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -24,7 +27,7 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
+  <main data-region="FR">
     <header class="topbar">
       <div class="brand-group">
         <div class="title-row">
@@ -33,11 +36,21 @@
         </div>
         <p class="subtitle" data-text="subtitle">Impôt sur le revenu · Barème 2026 (revenus 2025)</p>
         <div class="meta-line" dir="ltr">
-          <span id="version">v001</span><span> · Beta</span> <span class="byline">by TaiOne</span>
+          <span id="version">v003</span><span> · Beta</span> <span class="byline">by TaiOne</span>
         </div>
       </div>
-      <button id="help" type="button" aria-label="Aide et paramètres" aria-haspopup="dialog">?</button>
+      <div class="top-actions">
+        <button id="undoStepBtn" type="button" class="icon-btn" aria-label="Annuler" disabled>↶</button>
+        <button id="redoStepBtn" type="button" class="icon-btn" aria-label="Rétablir" disabled>↷</button>
+        <button id="help" type="button" aria-label="Aide et paramètres" aria-haspopup="dialog">?</button>
+      </div>
     </header>
+    <div id="lawReview" role="status" hidden><span data-text="lawReviewText">2026 tax scale for 2025 income. Check the latest scale for later years.</span></div>
+
+    <div id="storageBanner" class="error-banner" role="status" hidden>
+      <span data-text="storageRecoveryMsg">Données enregistrées d’un format plus récent ou illisible. Valeurs par défaut actives.</span>
+      <button id="recoverStorageBtn" type="button" data-text="storageRecoverBtn">Réinitialiser les données</button>
+    </div>
 
     <div id="errorBanner" class="error-banner" role="alert" hidden>
       <span id="errorText" data-text="errorRecovery"></span>
@@ -83,6 +96,10 @@
 
         <div id="extraNote" class="extra-note" hidden></div>
 
+        <div class="share-privacy-row">
+          <button id="shareIncludeScenarioBtn" type="button" class="privacy-optin-btn" aria-pressed="false" data-text="shareIncludeFigures">Inclure mes chiffres &amp; lien # lors du partage</button>
+        </div>
+
         <div class="result-actions">
           <button id="shareBtn" type="button" class="btn-primary">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -90,17 +107,28 @@
             </svg>
             <span data-text="shareBtn">Partager l’estimation</span>
           </button>
+          <button id="exportCsvBtn" type="button" class="btn-secondary" data-text="exportCsvBtn">CSV</button>
+          <button id="printBtn" type="button" class="btn-secondary" data-text="printBtn">Imprimer</button>
           <button id="resetBtn" type="button" class="btn-secondary" data-text="resetBtn">Réinitialiser</button>
+        </div>
+
+        <div id="copyFallbackBox" class="copy-fallback" hidden>
+          <div class="copy-fallback-head">
+            <label for="copyFallbackArea" data-text="copyManualHint">Sélectionnez et copiez le résumé :</label>
+            <button id="closeCopyFallbackBtn" type="button" class="btn-secondary" data-text="close">Fermer</button>
+          </div>
+          <textarea id="copyFallbackArea" rows="3" readonly></textarea>
         </div>
       </section>
 
       <section class="card controls-card">
         <div class="field-group">
           <label for="incomeInput" class="field-label" data-text="incomeLabel">Revenu net imposable annuel</label>
-          <p class="field-hint" data-text="incomeHint">Total du foyer fiscal après abattement de 10 % ou frais réels</p>
+          <p id="incomeHint" class="field-hint" data-text="incomeHint">Total du foyer fiscal après abattement de 10 % ou frais réels</p>
+          <div id="incomeError" class="field-error" role="alert"></div>
           <div class="income-row">
             <div class="input-wrap">
-              <input id="incomeInput" type="text" inputmode="numeric" autocomplete="off" value="65000" aria-describedby="incomeHint">
+              <input id="incomeInput" type="text" inputmode="numeric" autocomplete="off" value="65000" aria-describedby="incomeHint incomeError">
               <span class="currency-unit" dir="ltr">€</span>
             </div>
           </div>
@@ -196,6 +224,10 @@
         </div>
 
         <dl class="liquidation-list" id="liquidationList"></dl>
+        <div class="trace-meta" dir="ltr">
+          <span data-text="traceLabel">Règle active :</span>
+          <code id="traceRuleVal">fr-ir-2026-rev2025 · 2026-02-21</code>
+        </div>
       </div>
     </details>
 
@@ -252,6 +284,7 @@
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Autres applications de TaiOne</a>
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=fr-quotient-familial&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>

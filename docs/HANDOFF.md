@@ -53,3 +53,24 @@
 - **公關佇列**：已透過 `publish-app.mjs fr-quotient-familial --sync --queue` 投遞至 `webApps` 待合批收錄。
 
 - 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+
+## v003 本機候選版
+
+FR-QUOTIENT-FAMILIAL-P0-001 法國家庭商數沿用整歐元輸入。法文空格分組及英文逗號分組逐串檢查，拒絕小數、負號、空白、超界與錯誤分組，不顯示舊估算或分享。夫妻一子 65000 恢復 3960。依 [CGI 第 193 條](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000026946646) 核對家庭商數範圍，整數限制為本工具政策，未改稅額公式。 未驗實機。保留既有說明彈窗缺回主頁連結 lint 錯誤及 10 警告。 未提交、未發布。
+
+## v003 本機靜態檢查續修
+
+依 [法國稅法第 197 條](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053542636/2026-08-26) 標記 2026-02-21 生效的 2025 收入級距，下一年度 2027-01-01 提醒查新。修正手機格線、頂距、說明內目錄連結及複製備援。封存只容許精確固定目錄連結，重複、參數和改址均拒絕。 複製測具模擬權限拒絕及備援成功、失敗，未讀寫系統剪貼簿。stability 關閉瀏覽器超時、暫存清理 EPERM。未驗實機，待獨立複驗。 未提交或發布。
+
+## v003 calculator-kit v1.0 同位取代（Wave-1 App #2）
+
+- **架構升級**：全面由共用母版 `calculator-kit`（純 L1 宣告式 DAG 描述檔 `calc-descriptor.js`／`tools/calculator-kit/descriptor.json`＋零浮點誤差 `BigInt` 比例級距引擎＋宣告式自動外殼 `mountCalculatorWorkbench`／`createStrictStateSchema` `calc-kit.js`＋單一真相薄轉接層 `calc.js`）原位取代舊版手寫浮點試算與 DOM 管線，完整保留既有 `app.js` CommonJS 匯出介面（21/21 `tools/verify.mjs` 全綠）與 `v003` 工作樹所有防護。
+- **Parity Matrix（功能對照與隱藏法規／浮點缺陷修正）**：
+  - `preserved`：整歐元語系分組輸入（`fr` 空格／窄不換行空格分組、拒絕逗號與小數；`en` 逗號與空格分組）、快速範例鈕、家戶狀態三選一、專屬／共同監護子女計數器、Case T 與 CMI／Invalidité 加計、五段級距表與雙重清算明細、`#r=...` 顯式選用情境分享連結、`#moreApps` 固定回主頁連結、`LAW_META`（`2026-02-21` 生效、`2027-01-01` 年度查新提醒）。
+  - `corrected`（附獨立條文與對拍證據）：
+    1. `FR-QF-EXACT-HALF-EURO-84578`：修正舊版 JavaScript IEEE-754 浮點數在精確 `0,50 €` 半歐元邊界之捨入偏差（單身 `1,00 part`、年淨應稅所得 `84 578 €`：`1 977,69 + 16 499,40 + 0,41 = 18 477,50 €`，舊版 JS 浮點算出 `18477.499999999996` 誤捨為 `18 477 €`；新版 `BigInt` 精確比例運算依 `CGI art. 1649 undecies / 1657 / 1724`「`0,50 €` 計入 `1 €`」精確進位為 **`18 478 €`**）。
+    2. `FR-QF-CASE-T-2SHARED-100K-CGI194`／`FR-QF-CASE-T-3SHARED-120K-CGI197`（Codex 獨立審查抓獲）：修正舊版在單親 `Case T` 且「`0` 名專屬子女＋`2` 名以上共同監護子女（garde alternée）」時漏計第 2 名共同監護子女的 `+0,25 part` 與 `2 131 €` 上限（依 `CGI art. 194 II` 與 `CGI art. 197 I-2`，每名前兩位共同監護子女各享 `+0,25 part` 與 `2 131 €` 上限，合計 `+0,50 part`／`4 262 €`；於 `100 000 €` 情境下修正舊版多算 **`1 227 €`** 稅額之偏差，由 `21 766 €` 校正為法定 **`20 539 €`**）。
+  - `improved`：預設隱私保護分享（`#shareIncludeScenarioBtn` 預設關閉，僅分享乾淨工具網址，勾選後才附帶 `#r=` 所得與家戶參數）、焦點安全外部 `#r=` 同步、嚴格 `createStrictStateSchema` `v1 ↔ v2` 驗證與雙向無損鏡像回退、50 步 `Undo / Redo`（含草稿嚴格隔離）、Web Locks＋二階段孤兒鎖修復多分頁安全儲存、UTF-8 BOM 多語 CSV 匯出、列印後自動還原 `<details>` 之 A4 `@media print` 報表，以及二段式剪貼簿＋可選取 `<textarea>` 複製備援。
+- **驗收紀錄**：
+  - `node C:\projects\webApp\webapp-kit\tools\verify-calc-app.mjs fr-quotient-familial --smoke`：PASS（11 Oracles、21/21 `tools/verify.mjs`、6/6 R230 probes、`0 error / 0 warn` strict lint、8/8 `stability-smoke`）
+  - `webapp-kit/tests/calculator-kit.test.mjs`：全量 15,200 組四方不抽樣對拍（`0 regressions / 0 unresolved / 0 invariantFailures`）＋雙向遷移回退演練全綠。

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "1.0.0",
+  "engineVersion": "1.0.0",
+  "uiVersion": "1.1.0",
+  "compilerVersion": "1.0.0",
+  "r254Revision": 1,
+  "rulePackVersion": "2026 (revenus 2025).1.0.0",
+  "modules": {},
+  "hashes": {
+    "runtime": "c326e06ae7948ba5116fa196655a321073c54d0ce4af3670010756c233f0f2bb",
+    "browserBundle": "4c90315150380766ed11c1e7b3f86c24c8d6aadd1a7fdc577d94752412bd1dea",
+    "stylesheet": "a0282e945d6c185f875b1889953de10193021d27985e8de56f7c8591d85b4872",
+    "descriptor": "8fe06d8df6d006afe39152add6a2e39e04b8c05053a4b9491586b2fb0164ec0c",
+    "oracles": "5c90365bc204a829559155074f131121712c88825c23200fe8d9e0e9eeb476ac",
+    "probes": "622e0573ba6b0bc9a0837f135176d8dfff0943ecebeb6a8708f589265ae87756"
+  }
+}

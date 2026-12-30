@@ -33,6 +33,7 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
 }
 
@@ -40,6 +41,7 @@ main {
   width: min(100%, 62rem);
   min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   align-content: start;
 }
@@ -52,6 +54,24 @@ main {
 }
 
 .brand-group { min-width: 0; }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.icon-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
 
 .title-row {
   display: flex;
@@ -93,7 +113,7 @@ h1 {
 
 .byline { color: var(--ink-soft); opacity: 0.88; }
 
-button, select, input, #offline {
+button, select, input, textarea, #offline {
   font: inherit;
   color: inherit;
 }
@@ -143,6 +163,7 @@ button:disabled { opacity: 0.48; cursor: not-allowed; }
 
 .workspace {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   align-items: start;
 }
@@ -251,10 +272,51 @@ button:disabled { opacity: 0.48; cursor: not-allowed; }
 }
 .extra-note[hidden] { display: none; }
 
+.share-privacy-row {
+  display: flex;
+}
+
+.privacy-optin-btn {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-align: start;
+  background: var(--bg);
+  border: 1px dashed var(--line);
+  color: var(--ink-soft);
+}
+
+.privacy-optin-btn::before {
+  content: "☐ ";
+  font-size: 0.95em;
+}
+
+.privacy-optin-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-style: solid;
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.privacy-optin-btn[aria-pressed="true"]::before {
+  content: "☑ ";
+}
+
 .result-actions {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.result-actions .btn-primary {
+  flex: 1 1 11.5rem;
+}
+
+.result-actions .btn-secondary {
+  flex: 1 1 auto;
 }
 
 .btn-primary {
@@ -274,14 +336,44 @@ button:disabled { opacity: 0.48; cursor: not-allowed; }
   font-weight: 500;
 }
 
+.copy-fallback {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.copy-fallback-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+#copyFallbackArea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 0.84rem;
+  background: var(--surface);
+  resize: vertical;
+}
+
 /* Controls Card */
 .controls-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
 .field-group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
 }
@@ -295,6 +387,12 @@ button:disabled { opacity: 0.48; cursor: not-allowed; }
   margin: 0;
   font-size: 0.8rem;
   color: var(--ink-soft);
+}
+
+.field-error:not(:empty) {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--warn);
 }
 
 .input-wrap {
@@ -311,6 +409,11 @@ button:disabled { opacity: 0.48; cursor: not-allowed; }
 .input-wrap:focus-within {
   background: var(--surface);
   border-color: var(--accent);
+}
+
+body.invalid-income .input-wrap {
+  border-color: var(--warn);
+  background: var(--warn-soft);
 }
 
 #incomeInput {
@@ -569,6 +672,23 @@ button:disabled { opacity: 0.48; cursor: not-allowed; }
   font-weight: 700;
 }
 
+.trace-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.trace-meta code {
+  font-size: 0.76rem;
+  background: var(--bg);
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
 .disclaimer-line {
   margin: 0;
   font-size: 0.78rem;
@@ -689,5 +809,61 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+body.invalid-income .result-card > :not(.result-actions), body.invalid-income .breakdown-card { display: none !important; }
+
+@media (max-width: 600px) {
+  :root { --top-gap: 12px; }
+}
+#lawReview { grid-column: 1 / -1; padding: 6px 10px; border-radius: 6px; background: #fff2c2; color: #604300; font-size: .875rem; overflow-wrap: anywhere; }
+#lawSource { color: inherit; }
+
+/* Single-column clean A4 print report */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm 14mm;
+  }
+  :root {
+    --top-gap: 0px;
+    background: #fff;
+    color: #111;
+  }
+  body {
+    padding: 0;
+    min-height: auto;
+    background: #fff;
+  }
+  main {
+    width: 100%;
+    max-width: none;
+    gap: 10px;
+  }
+  .top-actions,
+  .share-privacy-row,
+  .result-actions,
+  .presets-row,
+  .step-btn,
+  .error-banner,
+  .copy-fallback,
+  dialog,
+  #toast {
+    display: none !important;
+  }
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .result-card,
+  .controls-card,
+  .breakdown-card {
+    position: static !important;
+    order: initial;
+    box-shadow: none !important;
+    border-color: #bbb;
+    background: #fff;
+    break-inside: avoid;
   }
 }
