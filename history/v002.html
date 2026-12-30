@@ -1,0 +1,1822 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Calculate French household tax shares (parts fiscales), marginal tax bracket (TMI), and plafonnement du quotient familial cap savings locally and offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Quotient Familial — France Tax Shares Calculator">
+  <meta property="og:description" content="100% local French income tax calculator: parts fiscales, 2026 brackets, TMI, décote and plafonnement cap savings.">
+  <title>Quotient Familial</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #eeece3;
+  --ink: #2c382f;
+  --ink-soft: #59655c;
+  --accent: #345747;
+  --accent-soft: #e6ede9;
+  --warn: #8c4a27;
+  --warn-soft: #f7ece5;
+  --line: #dcdad0;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(32px, 5svh, 58px); }
+}
+@media (max-height: 520px) {
+  :root { --top-gap: 24px; }
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 62rem);
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.brand-group { min-width: 0; }
+
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.8vw, 1.55rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.region-tag {
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.subtitle {
+  margin: 2px 0 0;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+
+.meta-line {
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  user-select: text;
+}
+
+.byline { color: var(--ink-soft); opacity: 0.88; }
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.14s ease, transform 0.08s ease;
+}
+
+button:active:not(:disabled) { transform: scale(0.985); }
+button:disabled { opacity: 0.48; cursor: not-allowed; }
+
+:focus-visible {
+  outline: 3px solid #246454;
+  outline-offset: 2px;
+}
+
+#help {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.error-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--warn-soft);
+  color: var(--warn);
+  border: 1px solid #e4c6b5;
+}
+.error-banner[hidden] { display: none; }
+
+.workspace {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+}
+
+@media (min-width: 860px) {
+  .workspace {
+    grid-template-columns: 1.05fr 1fr;
+  }
+  .controls-card { order: 1; }
+  .result-card { order: 2; position: sticky; top: 16px; }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: clamp(14px, 2.5vw, 20px);
+  min-width: 0;
+}
+
+/* Result Card */
+.result-card {
+  display: grid;
+  gap: 14px;
+}
+
+.hero-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.metric-primary {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.metric-label, .stat-label {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.num-hero {
+  font-size: clamp(1.65rem, 4.5vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.metric-tax .num-hero { color: var(--accent); }
+
+.secondary-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stat-box {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 9px 11px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.num-stat {
+  font-size: 1.08rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-sub {
+  font-size: 0.74rem;
+  color: var(--warn);
+  font-weight: 600;
+}
+.stat-sub[hidden] { display: none; }
+
+.plaf-banner {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  background: var(--surface-alt);
+  color: var(--ink);
+}
+.plaf-banner[data-tone="ok"] {
+  background: var(--accent-soft);
+  color: #1f3c2f;
+}
+.plaf-banner[data-tone="hit"] {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.extra-note {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+.extra-note[hidden] { display: none; }
+
+.result-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.btn-primary:hover:not(:disabled) { background: #2b4a3c; }
+
+.btn-secondary {
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* Controls Card */
+.controls-card {
+  display: grid;
+  gap: 16px;
+}
+
+.field-group {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field-label {
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.field-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.input-wrap {
+  display: flex;
+  align-items: center;
+  background: var(--surface-alt);
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  padding: 0 14px;
+  min-height: 48px;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.input-wrap:focus-within {
+  background: var(--surface);
+  border-color: var(--accent);
+}
+
+#incomeInput {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 8px 0;
+  outline: none;
+}
+
+.currency-unit {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  margin-inline-start: 8px;
+}
+
+.presets-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.preset-chip {
+  min-height: 44px;
+  padding: 6px 4px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.preset-chip.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.seg-btn {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  padding: 8px 6px;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.seg-btn small {
+  font-weight: 400;
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+
+.seg-btn.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.seg-btn.is-active small { color: var(--accent); }
+
+.steppers-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.stepper-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: 12px;
+}
+
+.stepper-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stepper-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.step-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.step-val {
+  min-width: 2ch;
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.toggles-list {
+  display: grid;
+  gap: 8px;
+}
+
+.toggle-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: start;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+}
+
+.toggle-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.toggle-main strong { font-size: 0.9rem; font-weight: 600; }
+.toggle-main small { font-size: 0.78rem; color: var(--ink-soft); }
+
+.toggle-state {
+  flex: none;
+  width: 40px;
+  height: 24px;
+  border-radius: 999px;
+  background: #ccc9bc;
+  position: relative;
+  transition: background-color 0.15s ease;
+}
+
+.toggle-state::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s ease;
+}
+
+.toggle-chip[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.toggle-chip[aria-pressed="true"] .toggle-state {
+  background: var(--accent);
+}
+.toggle-chip[aria-pressed="true"] .toggle-state::after {
+  transform: translateX(16px);
+}
+
+/* Breakdown card */
+.breakdown-card summary {
+  font-weight: 600;
+  font-size: 0.96rem;
+  color: var(--accent);
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.breakdown-content {
+  display: grid;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.brackets-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.brackets-table th,
+.brackets-table td {
+  padding: 8px 6px;
+  text-align: start;
+  border-bottom: 1px solid var(--line);
+}
+
+.brackets-table th {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.brackets-table td:not(:first-child),
+.brackets-table th:not(:first-child) {
+  text-align: end;
+}
+
+.brackets-table tr.is-marginal {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.liquidation-list {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 0.88rem;
+  background: var(--bg);
+  padding: 12px;
+  border-radius: 10px;
+}
+
+.liq-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.liq-row dt { color: var(--ink-soft); }
+.liq-row dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.liq-row.is-total {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+  margin-top: 2px;
+  font-size: 0.95rem;
+}
+.liq-row.is-total dt, .liq-row.is-total dd {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.disclaimer-line {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  text-align: center;
+  line-height: 1.45;
+  padding: 0 6px;
+}
+
+/* Dialog / Help */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d; }
+dialog form {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+h2 { margin: 0; font-size: 1.2rem; }
+h3 { margin: 1rem 0 0.25rem; font-size: 0.96rem; }
+p { margin-top: 0.25rem; font-size: 0.9rem; line-height: 1.5; }
+
+.dialog-settings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  margin-bottom: 12px;
+}
+.dialog-settings label { font-weight: 600; font-size: 0.9rem; }
+#language { min-width: max(7.4rem, 120px); max-width: 60%; white-space: nowrap; font-size: 0.95rem; }
+
+.help-section { margin-bottom: 8px; }
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none; font-weight: 600; }
+#update[hidden] { display: none; }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--surface-alt); overflow-wrap: anywhere; }
+#update:disabled { opacity: .6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem; }
+
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; }
+footer a { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--ink-soft); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--surface-alt); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+
+/* Top-layer toast (R098) */
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease;
+}
+#toast:not(:popover-open):not(.show) { display: none; }
+#toast:popover-open, #toast.show { opacity: 1; pointer-events: auto; }
+#toast button {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.84rem;
+}
+
+@media (max-width: 420px) {
+  .presets-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero-metrics { grid-template-columns: 1fr 1.15fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="title-row">
+          <h1 data-text="appTitle">Quotient Familial</h1>
+          <span class="region-tag" dir="ltr" data-text="regionBadge">FR · 2026</span>
+        </div>
+        <p class="subtitle" data-text="subtitle">Impôt sur le revenu · Barème 2026 (revenus 2025)</p>
+        <div class="meta-line" dir="ltr">
+          <span id="version">v001</span><span> · Beta</span> <span class="byline">by TaiOne</span>
+        </div>
+      </div>
+      <button id="help" type="button" aria-label="Aide et paramètres" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span id="errorText" data-text="errorRecovery"></span>
+      <button id="errorReset" type="button" data-text="resetBtn">Réinitialiser</button>
+    </div>
+
+    <div class="workspace">
+      <section class="card result-card" aria-live="polite">
+        <div class="hero-metrics">
+          <div class="metric-primary">
+            <span class="metric-label" data-text="partsTitle">Parts fiscales</span>
+            <output id="partsOut" class="num-hero" dir="ltr">2,00</output>
+          </div>
+          <div class="metric-primary metric-tax">
+            <span class="metric-label" data-text="taxTitle">Impôt estimé</span>
+            <output id="taxOut" class="num-hero" dir="ltr">0 €</output>
+          </div>
+        </div>
+
+        <div class="secondary-metrics">
+          <div class="stat-box">
+            <span class="stat-label" data-text="tmiTitle">Tranche marginale (TMI)</span>
+            <strong id="tmiOut" class="num-stat" dir="ltr">0 %</strong>
+            <small id="tmiNote" class="stat-sub" hidden></small>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label" data-text="effectiveRateTitle">Taux moyen</span>
+            <strong id="rateOut" class="num-stat" dir="ltr">0,0 %</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label" data-text="qfSavingsTitle">Économie du quotient</span>
+            <strong id="savingsOut" class="num-stat" dir="ltr">0 €</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label" data-text="quotientTitle">Quotient par part</span>
+            <strong id="quotientOut" class="num-stat" dir="ltr">0 €</strong>
+          </div>
+        </div>
+
+        <div id="plafBanner" class="plaf-banner" data-tone="neutral">
+          <span id="plafText"></span>
+        </div>
+
+        <div id="extraNote" class="extra-note" hidden></div>
+
+        <div class="result-actions">
+          <button id="shareBtn" type="button" class="btn-primary">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M10.5 2.5 13.5 5.5 10.5 8.5M13.5 5.5H7a3.5 3.5 0 0 0-3.5 3.5v2M2.5 11.5v1a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span data-text="shareBtn">Partager l’estimation</span>
+          </button>
+          <button id="resetBtn" type="button" class="btn-secondary" data-text="resetBtn">Réinitialiser</button>
+        </div>
+      </section>
+
+      <section class="card controls-card">
+        <div class="field-group">
+          <label for="incomeInput" class="field-label" data-text="incomeLabel">Revenu net imposable annuel</label>
+          <p class="field-hint" data-text="incomeHint">Total du foyer fiscal après abattement de 10 % ou frais réels</p>
+          <div class="income-row">
+            <div class="input-wrap">
+              <input id="incomeInput" type="text" inputmode="numeric" autocomplete="off" value="65000" aria-describedby="incomeHint">
+              <span class="currency-unit" dir="ltr">€</span>
+            </div>
+          </div>
+          <div class="presets-row" role="group" aria-label="Exemples rapides">
+            <button type="button" class="preset-chip" data-preset="30000" dir="ltr">30 000 €</button>
+            <button type="button" class="preset-chip" data-preset="55000" dir="ltr">55 000 €</button>
+            <button type="button" class="preset-chip" data-preset="90000" dir="ltr">90 000 €</button>
+            <button type="button" class="preset-chip" data-preset="150000" dir="ltr">150 000 €</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label" data-text="statusLabel">Situation familiale</span>
+          <div class="segmented" role="radiogroup" aria-label="Situation familiale">
+            <button id="statusSingle" type="button" class="seg-btn" role="radio" aria-checked="false" data-status="single">
+              <span data-text="statusSingle">Seul(e)</span>
+              <small data-text="statusSingleSub">1 part</small>
+            </button>
+            <button id="statusCouple" type="button" class="seg-btn is-active" role="radio" aria-checked="true" data-status="couple">
+              <span data-text="statusCouple">Couple</span>
+              <small data-text="statusCoupleSub">Marié / Pacsé · 2 parts</small>
+            </button>
+            <button id="statusWidowed" type="button" class="seg-btn" role="radio" aria-checked="false" data-status="widowed">
+              <span data-text="statusWidowed">Veuf / Veuve</span>
+              <small data-text="statusWidowedSub">1 ou 2 parts</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="steppers-grid">
+          <div class="stepper-row">
+            <div class="stepper-info">
+              <span class="field-label" data-text="childrenLabel">Enfants à charge exclusive</span>
+              <small class="field-hint" data-text="childrenHint">0,5 part les 2 premiers · 1 part dès le 3e</small>
+            </div>
+            <div class="stepper-ctrl" dir="ltr">
+              <button id="childrenDec" type="button" class="step-btn" aria-label="−1">−</button>
+              <output id="childrenOut" class="step-val">0</output>
+              <button id="childrenInc" type="button" class="step-btn" aria-label="+1">+</button>
+            </div>
+          </div>
+
+          <div class="stepper-row">
+            <div class="stepper-info">
+              <span class="field-label" data-text="sharedLabel">Enfants en garde alternée</span>
+              <small class="field-hint" data-text="sharedHint">0,25 part les 2 premiers · 0,5 part dès le 3e</small>
+            </div>
+            <div class="stepper-ctrl" dir="ltr">
+              <button id="sharedDec" type="button" class="step-btn" aria-label="−1">−</button>
+              <output id="sharedOut" class="step-val">0</output>
+              <button id="sharedInc" type="button" class="step-btn" aria-label="+1">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label" data-text="optionsLabel">Cases particulières</span>
+          <div class="toggles-list">
+            <button id="caseTBtn" type="button" class="toggle-chip" aria-pressed="false" disabled>
+              <span class="toggle-main">
+                <strong data-text="caseT">Parent isolé (Case T)</strong>
+                <small data-text="caseTHint">Personne seule élevant au moins 1 enfant (+0,5 part)</small>
+              </span>
+              <span class="toggle-state" aria-hidden="true"></span>
+            </button>
+            <button id="invalidityBtn" type="button" class="toggle-chip" aria-pressed="false">
+              <span class="toggle-main">
+                <strong data-text="caseInvalidity">Invalidité / CMI / Ancien combattant</strong>
+                <small data-text="caseInvalidityHint">Demi-part supplémentaire (+0,5 part)</small>
+              </span>
+              <span class="toggle-state" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <details class="card breakdown-card" open>
+      <summary data-text="breakdownTitle">Détail par tranches & double liquidation</summary>
+      <div class="breakdown-content">
+        <div class="table-scroll">
+          <table class="brackets-table">
+            <thead>
+              <tr>
+                <th data-text="colBracket">Tranche (par part)</th>
+                <th data-text="colRate">Taux</th>
+                <th data-text="colBase">Assiette / part</th>
+                <th data-text="colTax">Impôt foyer</th>
+              </tr>
+            </thead>
+            <tbody id="bracketsBody"></tbody>
+          </table>
+        </div>
+
+        <dl class="liquidation-list" id="liquidationList"></dl>
+      </div>
+    </details>
+
+    <p class="disclaimer-line" data-text="disclaimerMain"></p>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Aide et paramètres</h2>
+      <button id="close" aria-label="Fermer">×</button>
+    </form>
+
+    <div class="dialog-settings">
+      <label for="language" data-text="helpSettingsTitle">Langue et préférences</label>
+      <select id="language" aria-label="Langue"></select>
+    </div>
+
+    <section class="help-section">
+      <h3 data-text="helpScaleTitle">Barème et plafonds 2026 retenus</h3>
+      <p data-text="helpScaleBody"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="helpPrivacyTitle">Confidentialité et calcul hors ligne</h3>
+      <p data-text="helpPrivacyBody"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="helpDisclaimerTitle">Avertissement légal</h3>
+      <p data-text="helpDisclaimerBody"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=fr-quotient-familial&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<script>
+const RELEASE = 'v002';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "fr": {
+    "name": "Français",
+    "appTitle": "Quotient Familial",
+    "subtitle": "Impôt sur le revenu · Barème 2026 (revenus 2025)",
+    "regionBadge": "FR · 2026",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide et paramètres",
+    "close": "Fermer",
+    "incomeLabel": "Revenu net imposable annuel",
+    "incomeHint": "Total du foyer fiscal après abattement de 10 % ou frais réels",
+    "presetLabel": "Exemples rapides",
+    "statusLabel": "Situation familiale",
+    "statusSingle": "Seul(e)",
+    "statusSingleSub": "1 part",
+    "statusCouple": "Couple",
+    "statusCoupleSub": "Marié / Pacsé · 2 parts",
+    "statusWidowed": "Veuf / Veuve",
+    "statusWidowedSub": "1 ou 2 parts",
+    "childrenLabel": "Enfants à charge exclusive",
+    "childrenHint": "0,5 part les 2 premiers · 1 part dès le 3e",
+    "sharedLabel": "Enfants en garde alternée",
+    "sharedHint": "0,25 part les 2 premiers · 0,5 part dès le 3e",
+    "optionsLabel": "Cases particulières",
+    "caseT": "Parent isolé (Case T)",
+    "caseTHint": "Personne seule élevant au moins 1 enfant (+0,5 part)",
+    "caseInvalidity": "Invalidité / CMI / Ancien combattant",
+    "caseInvalidityHint": "Demi-part supplémentaire (+0,5 part)",
+    "partsTitle": "Parts fiscales",
+    "taxTitle": "Impôt estimé",
+    "tmiTitle": "Tranche marginale (TMI)",
+    "effectiveRateTitle": "Taux moyen",
+    "qfSavingsTitle": "Économie du quotient",
+    "quotientTitle": "Quotient par part",
+    "plafStatusNone": "Foyer au quotient de base : aucune demi-part supplémentaire à plafonner.",
+    "plafStatusOk": "Non plafonné : vous profitez de 100 % de l’avantage familial ({savings} économisés).",
+    "plafStatusHit": "Plafonnement appliqué : avantage limité à {cap}, soit +{impact} d’impôt par rapport au calcul sans plafond.",
+    "tmiCappedNote": "Barème {baremeTmi} · effectif {baseTmi} au plafond",
+    "decoteNote": "Inclut une décote de {decote} (bas revenus).",
+    "collectionThresholdNote": "Montant < 61 € : non mis en recouvrement (CGI art. 1657).",
+    "shareBtn": "Partager l’estimation",
+    "resetBtn": "Réinitialiser",
+    "undoBtn": "Annuler",
+    "resetDone": "Simulation réinitialisée",
+    "shareSuccess": "Résumé prêt à être partagé",
+    "copiedSuccess": "Résumé et lien copiés",
+    "copyFallback": "Copie impossible : sélectionnez le résumé dans l’URL ou le panneau.",
+    "breakdownTitle": "Détail par tranches & double liquidation",
+    "colBracket": "Tranche (par part)",
+    "colRate": "Taux",
+    "colBase": "Assiette / part",
+    "colTax": "Impôt foyer",
+    "liqBase": "Impôt de référence ({refParts} part{refPlural})",
+    "liqUnplaf": "Impôt brut sans plafond ({parts} part{plural})",
+    "liqMaxAdv": "Plafond légal de l’avantage",
+    "liqPlafImpact": "Surcoût du plafonnement",
+    "liqDecote": "Décote appliquée",
+    "liqFinal": "Impôt net estimé",
+    "disclaimerMain": "Estimation indicative 100 % locale (barème 2026 sur revenus 2025, CGI art. 194, 195 et 197). Aucune donnée envoyée. Ne remplace pas le simulateur officiel impots.gouv.fr ni un avis fiscal.",
+    "helpSettingsTitle": "Langue et préférences",
+    "helpScaleTitle": "Barème et plafonds 2026 retenus",
+    "helpScaleBody": "Tranches par part : 0 % jusqu’à 11 600 € · 11 % jusqu’à 29 579 € · 30 % jusqu’à 84 577 € · 41 % jusqu’à 181 917 € · 45 % au-delà. Plafonnement : 1 807 € par demi-part générale, 4 262 € pour le 1er enfant d’un parent isolé (case T ; 2 131 € en garde alternée), 5 625 € pour la part de maintien conjugal d’un parent veuf, et 3 608 € au total pour une demi-part d’invalidité/CMI. Décote : seuil brut de 1 982 € (seul) ou 3 277 € (couple).",
+    "helpPrivacyTitle": "Confidentialité et calcul hors ligne",
+    "helpPrivacyBody": "Tous les calculs s’exécutent dans votre navigateur. Vos revenus et votre composition familiale restent sur votre appareil (ou dans le fragment # de l’URL si vous partagez un scénario). Aucun compte, aucun cookie publicitaire.",
+    "helpDisclaimerTitle": "Avertissement légal",
+    "helpDisclaimerBody": "Outil pédagogique et de simulation rapide uniquement. N’inclut pas les réductions/crédits d’impôt, la CEHR ou le prélèvement à la source. Référez-vous aux textes officiels (CGI, impots.gouv.fr, service-public.fr) pour votre déclaration.",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "clear": "Réinitialiser",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "shareTitle": "Estimation Quotient Familial (FR 2026)",
+    "shareBody": "Revenu net imposable : {income} | Foyer : {parts} parts | Quotient : {quotient}/part | Impôt estimé : {tax} (TMI {tmi}, taux moyen {rate}). {plaf}",
+    "dec" : ",",
+    "unitParts": "parts",
+    "unitPart": "part",
+    "errorRecovery": "Une erreur inattendue est survenue. Réinitialisez la simulation ou rechargez la page."
+  },
+  "en": {
+    "name": "English",
+    "appTitle": "Quotient Familial",
+    "subtitle": "French income tax · 2026 scale (2025 income)",
+    "regionBadge": "FR · 2026",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help and settings",
+    "close": "Close",
+    "incomeLabel": "Annual net taxable income",
+    "incomeHint": "Household total after 10% deduction or actual expenses",
+    "presetLabel": "Quick examples",
+    "statusLabel": "Household status",
+    "statusSingle": "Single",
+    "statusSingleSub": "1 share",
+    "statusCouple": "Couple",
+    "statusCoupleSub": "Married / PACS · 2 shares",
+    "statusWidowed": "Widowed",
+    "statusWidowedSub": "1 or 2 shares",
+    "childrenLabel": "Dependent children (sole custody)",
+    "childrenHint": "+0.5 share for 1st & 2nd · +1.0 from 3rd",
+    "sharedLabel": "Shared custody children",
+    "sharedHint": "+0.25 share for 1st & 2nd · +0.5 from 3rd",
+    "optionsLabel": "Special allowances",
+    "caseT": "Single parent (Case T)",
+    "caseTHint": "Living alone raising at least 1 child (+0.5 share)",
+    "caseInvalidity": "Disability card (CMI) / Veteran",
+    "caseInvalidityHint": "Additional half-share (+0.5 share)",
+    "partsTitle": "Tax shares (parts)",
+    "taxTitle": "Estimated tax",
+    "tmiTitle": "Marginal rate (TMI)",
+    "effectiveRateTitle": "Effective rate",
+    "qfSavingsTitle": "Quotient savings",
+    "quotientTitle": "Income per share",
+    "plafStatusNone": "Base household shares: no extra half-shares subject to capping.",
+    "plafStatusOk": "Uncapped: you keep 100% of your family share advantage ({savings} saved).",
+    "plafStatusHit": "Plafonnement cap applied: family advantage capped at {cap} (+{impact} tax vs uncapped).",
+    "tmiCappedNote": "Scale {baremeTmi} · effective {baseTmi} at cap",
+    "decoteNote": "Includes {decote} low-income décote reduction.",
+    "collectionThresholdNote": "Below €61: not collected by DGFiP (CGI art. 1657).",
+    "shareBtn": "Share summary",
+    "resetBtn": "Reset",
+    "undoBtn": "Undo",
+    "resetDone": "Simulation reset",
+    "shareSuccess": "Summary ready to share",
+    "copiedSuccess": "Summary & link copied",
+    "copyFallback": "Copy unavailable: copy the link from your address bar.",
+    "breakdownTitle": "2026 brackets & double liquidation",
+    "colBracket": "Bracket (per share)",
+    "colRate": "Rate",
+    "colBase": "Slice / share",
+    "colTax": "Household tax",
+    "liqBase": "Base tax ({refParts} share{refPlural})",
+    "liqUnplaf": "Uncapped tax ({parts} share{plural})",
+    "liqMaxAdv": "Legal advantage cap",
+    "liqPlafImpact": "Plafonnement surcharge",
+    "liqDecote": "Décote reduction",
+    "liqFinal": "Estimated net tax",
+    "disclaimerMain": "For local estimation only (2026 French scale on 2025 income, CGI art. 194, 195, 197). 100% client-side, zero data uploaded. Not official legal or tax advice.",
+    "helpSettingsTitle": "Language & preferences",
+    "helpScaleTitle": "2026 French tax brackets & caps",
+    "helpScaleBody": "Brackets per share: 0% up to €11,600 · 11% to €29,579 · 30% to €84,577 · 41% to €181,917 · 45% above. Plafonnement caps: €1,807 per standard half-share, €4,262 for a single parent’s 1st child (Case T; €2,131 shared), €5,625 for widowed retention share, and €3,608 total for disability/CMI half-share. Décote: €1,982 (single) or €3,277 (couple) gross tax threshold.",
+    "helpPrivacyTitle": "Privacy & offline use",
+    "helpPrivacyBody": "Everything runs locally in your browser. Income and household choices never leave your device (except inside the local # URL hash if you explicitly share a scenario). No accounts, no tracking cookies.",
+    "helpDisclaimerTitle": "Disclaimer",
+    "helpDisclaimerBody": "Educational quick-estimator only. Excludes tax credits/reductions, CEHR surtax, and withholding reconciliation. Check impots.gouv.fr and service-public.fr for official filings.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Reset",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "shareTitle": "Quotient Familial Estimate (FR 2026)",
+    "shareBody": "Net taxable income: {income} | Household: {parts} shares | Quotient: {quotient}/share | Est. tax: {tax} (TMI {tmi}, avg {rate}). {plaf}",
+    "dec": ".",
+    "unitParts": "shares",
+    "unitPart": "share",
+    "errorRecovery": "An unexpected error occurred. Reset the simulation or reload the page."
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'fr') return 'fr';
+  if (base === 'en') return 'en';
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Barème 2026 (revenus 2025) — CGI art. 194, 195, 197
+const BAREME_2026 = [
+  { min: 0, max: 11600, rate: 0 },
+  { min: 11600, max: 29579, rate: 0.11 },
+  { min: 29579, max: 84577, rate: 0.30 },
+  { min: 84577, max: 181917, rate: 0.41 },
+  { min: 181917, max: Infinity, rate: 0.45 }
+];
+
+const PLAFOND_2026 = {
+  halfPart: 1807,
+  caseTFirstChild: 4262,
+  caseTFirstShared: 2131,
+  widowBonus: 2011,
+  invalidityBonus: 1801,
+  decoteSingleThreshold: 1982,
+  decoteSingleBase: 897,
+  decoteCoupleThreshold: 3277,
+  decoteCoupleBase: 1483,
+  decoteRate: 0.4525
+};
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  income: 65000,
+  status: 'couple',
+  children: 0,
+  sharedChildren: 0,
+  isolated: false,
+  invalidity: false
+});
+
+function clampInt(val, min, max, fallback) {
+  const n = Number.parseInt(val, 10);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function sanitizeState(raw) {
+  const inputObj = raw && typeof raw === 'object' ? raw : {};
+  const status = ['single', 'couple', 'widowed'].includes(inputObj.status) ? inputObj.status : DEFAULT_STATE.status;
+  const children = clampInt(inputObj.children, 0, 12, DEFAULT_STATE.children);
+  const sharedChildren = clampInt(inputObj.sharedChildren, 0, 12, DEFAULT_STATE.sharedChildren);
+  const income = clampInt(inputObj.income, 0, 50000000, DEFAULT_STATE.income);
+  const hasAnyChild = (children + sharedChildren) > 0;
+  const isolated = status === 'single' && hasAnyChild ? Boolean(inputObj.isolated) : false;
+  const invalidity = Boolean(inputObj.invalidity);
+  return { schemaVersion: 1, income, status, children, sharedChildren, isolated, invalidity };
+}
+
+function computeBareme(quotient) {
+  const q = Math.max(0, quotient);
+  const slices = [];
+  let taxPerPart = 0;
+  let marginalRate = 0;
+  for (const b of BAREME_2026) {
+    const base = Math.max(0, Math.min(q, b.max) - b.min);
+    const tax = base * b.rate;
+    taxPerPart += tax;
+    if (q > b.min || (b.min === 0 && q === 0)) marginalRate = b.rate;
+    slices.push({ min: b.min, max: b.max, rate: b.rate, base, taxPerPart: tax });
+  }
+  return { taxPerPart, marginalRate, slices };
+}
+
+function computeQuotientFamilial(input) {
+  const s = sanitizeState(input);
+  const hasAnyChild = (s.children + s.sharedChildren) > 0;
+
+  // Base shares & reference shares for double liquidation
+  const refParts = s.status === 'couple' ? 2 : 1;
+  const widowChildParts = (s.status === 'widowed' && hasAnyChild) ? 1 : 0;
+  const baseParts = refParts + widowChildParts;
+
+  // Children parts (exclusive ranked first, then shared custody)
+  let childParts = 0;
+  for (let r = 1; r <= s.children; r++) {
+    childParts += r <= 2 ? 0.5 : 1.0;
+  }
+  for (let r = s.children + 1; r <= s.children + s.sharedChildren; r++) {
+    childParts += r <= 2 ? 0.25 : 0.5;
+  }
+
+  // Case T bonus (single parent raising child alone)
+  let caseTBonusParts = 0;
+  if (s.status === 'single' && s.isolated && hasAnyChild) {
+    caseTBonusParts = s.children > 0 ? 0.5 : 0.25;
+  }
+
+  const invalidityParts = s.invalidity ? 0.5 : 0;
+  const totalParts = baseParts + childParts + caseTBonusParts + invalidityParts;
+  const extraParts = totalParts - refParts;
+
+  // Plafonnement max advantage calculation
+  let maxAdvantage = 0;
+  if (s.status === 'single' && s.isolated && hasAnyChild) {
+    if (s.children > 0) {
+      maxAdvantage += PLAFOND_2026.caseTFirstChild;
+      const remainingParts = childParts - 0.5;
+      maxAdvantage += remainingParts * 2 * PLAFOND_2026.halfPart;
+    } else {
+      maxAdvantage += PLAFOND_2026.caseTFirstShared;
+      const remainingParts = childParts - 0.25;
+      maxAdvantage += remainingParts * 2 * PLAFOND_2026.halfPart;
+    }
+  } else if (s.status === 'widowed' && hasAnyChild) {
+    maxAdvantage += (widowChildParts + childParts) * 2 * PLAFOND_2026.halfPart + PLAFOND_2026.widowBonus;
+  } else {
+    maxAdvantage += childParts * 2 * PLAFOND_2026.halfPart;
+  }
+
+  if (s.invalidity) {
+    maxAdvantage += PLAFOND_2026.halfPart + PLAFOND_2026.invalidityBonus;
+  }
+
+  // Double liquidation
+  const quotient = s.income / totalParts;
+  const realBareme = computeBareme(quotient);
+  const unplafTax = realBareme.taxPerPart * totalParts;
+
+  const refQuotient = s.income / refParts;
+  const refBareme = computeBareme(refQuotient);
+  const baseTax = refBareme.taxPerPart * refParts;
+
+  const cappedFloorTax = Math.max(0, baseTax - maxAdvantage);
+  const isCapped = extraParts > 0 && unplafTax < cappedFloorTax - 0.5;
+  const taxAfterPlaf = isCapped ? cappedFloorTax : unplafTax;
+  const plafondImpact = isCapped ? Math.max(0, Math.round(taxAfterPlaf - unplafTax)) : 0;
+  const qfSavings = Math.max(0, Math.round(baseTax - taxAfterPlaf));
+
+  // Décote 2026
+  const decoteThreshold = s.status === 'couple'
+    ? PLAFOND_2026.decoteCoupleThreshold
+    : PLAFOND_2026.decoteSingleThreshold;
+  const decoteBase = s.status === 'couple'
+    ? PLAFOND_2026.decoteCoupleBase
+    : PLAFOND_2026.decoteSingleBase;
+
+  let decote = 0;
+  if (taxAfterPlaf > 0 && taxAfterPlaf < decoteThreshold) {
+    decote = Math.min(taxAfterPlaf, Math.max(0, decoteBase - PLAFOND_2026.decoteRate * taxAfterPlaf));
+  }
+
+  const netTax = Math.max(0, Math.round(taxAfterPlaf - decote));
+  const effectiveRate = s.income > 0 ? (netTax / s.income) * 100 : 0;
+  const baremeTmi = realBareme.marginalRate;
+  const effectiveTmi = isCapped ? refBareme.marginalRate : baremeTmi;
+
+  return {
+    state: s,
+    refParts,
+    totalParts,
+    extraParts,
+    quotient,
+    baseTax: Math.round(baseTax),
+    unplafTax: Math.round(unplafTax),
+    maxAdvantage: Math.round(maxAdvantage),
+    isCapped,
+    plafondImpact,
+    qfSavings,
+    decote: Math.round(decote),
+    netTax,
+    effectiveRate,
+    baremeTmi,
+    effectiveTmi,
+    slices: realBareme.slices.map(sl => ({
+      ...sl,
+      householdTax: sl.taxPerPart * totalParts
+    }))
+  };
+}
+
+if (typeof document !== 'undefined') {
+  const el = id => document.getElementById(id);
+  const langKey = 'fr-quotient-familial.language';
+  const stateKey = 'fr-quotient-familial.state.v1';
+  const dialog = document.querySelector('dialog');
+  const language = el('language');
+  const toast = el('toast');
+  let toastTimer = 0;
+  let undoSnapshot = null;
+
+  function showToast(message, durationMs = 2000, onUndo = null) {
+    if (!toast) return;
+    clearTimeout(toastTimer);
+    toast.replaceChildren();
+    const span = document.createElement('span');
+    span.textContent = String(message ?? '');
+    toast.append(span);
+    if (typeof onUndo === 'function') {
+      const code = getLang();
+      const undoBtn = document.createElement('button');
+      undoBtn.type = 'button';
+      undoBtn.textContent = messages[code].undoBtn;
+      undoBtn.onclick = () => {
+        clearTimeout(toastTimer);
+        hideToast();
+        onUndo();
+      };
+      toast.append(undoBtn);
+    }
+    if (typeof toast.showPopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+      try { toast.showPopover(); } catch {}
+    }
+    toast.classList.add('show');
+    toastTimer = setTimeout(hideToast, durationMs);
+  }
+
+  function hideToast() {
+    if (!toast) return;
+    toast.classList.remove('show');
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }
+
+  let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  try { choice ||= matchLanguage(localStorage.getItem('archive:fr-quotient-familial:v002:' + langKey)); } catch {}
+
+  function getLang() {
+    return choice || detectLanguage(navigator.languages, navigator.language);
+  }
+
+  el('version').textContent = RELEASE;
+  language.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) {
+    language.add(new Option(text.name, code));
+  }
+
+  function parseHashState() {
+    if (!location.hash || location.hash.length < 2) return null;
+    try {
+      const p = new URLSearchParams(location.hash.slice(1));
+      if (!p.has('r') && !p.has('s')) return null;
+      return sanitizeState({
+        income: p.get('r'),
+        status: p.get('s'),
+        children: p.get('c'),
+        sharedChildren: p.get('sc'),
+        isolated: p.get('t') === '1',
+        invalidity: p.get('h') === '1'
+      });
+    } catch { return null; }
+  }
+
+  function loadStoredState() {
+    const fromHash = parseHashState();
+    if (fromHash) return fromHash;
+    try {
+      const raw = localStorage.getItem('archive:fr-quotient-familial:v002:' + stateKey);
+      if (raw) return sanitizeState(JSON.parse(raw));
+    } catch {}
+    return sanitizeState(DEFAULT_STATE);
+  }
+
+  let state = loadStoredState();
+
+  function saveState() {
+    try {
+      localStorage.setItem('archive:fr-quotient-familial:v002:' + stateKey, JSON.stringify(state));
+    } catch {}
+  }
+
+  function buildScenarioUrl() {
+    const p = new URLSearchParams({
+      r: String(state.income),
+      s: state.status,
+      c: String(state.children),
+      sc: String(state.sharedChildren),
+      t: state.isolated ? '1' : '0',
+      h: state.invalidity ? '1' : '0'
+    });
+    if (location.protocol === 'file:') return '#' + p.toString();
+    const url = new URL(location.href);
+    url.hash = p.toString();
+    return url.href;
+  }
+
+  function fmtEuro(n, lang) {
+    return new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en-IE', {
+      style: 'currency',
+      currency: 'EUR',
+      maximumFractionDigits: 0
+    }).format(Math.round(n));
+  }
+
+  function fmtParts(n, lang) {
+    return new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(n);
+  }
+
+  function fmtPct(n, lang, decimals = 0) {
+    return new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en-US', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals
+    }).format(n) + (lang === 'fr' ? ' %' : '%');
+  }
+
+  function render() {
+    const code = getLang();
+    const t = messages[code];
+    const res = computeQuotientFamilial(state);
+    state = res.state;
+
+    // Sync inputs
+    const incomeEl = el('incomeInput');
+    if (document.activeElement !== incomeEl) {
+      incomeEl.value = new Intl.NumberFormat(code === 'fr' ? 'fr-FR' : 'en-US', {
+        maximumFractionDigits: 0
+      }).format(state.income);
+    }
+
+    for (const btn of document.querySelectorAll('.preset-chip')) {
+      btn.classList.toggle('is-active', Number(btn.dataset.preset) === state.income);
+    }
+
+    for (const btn of document.querySelectorAll('.seg-btn')) {
+      const active = btn.dataset.status === state.status;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-checked', String(active));
+    }
+
+    el('childrenOut').textContent = String(state.children);
+    el('sharedOut').textContent = String(state.sharedChildren);
+    el('childrenDec').disabled = state.children <= 0;
+    el('childrenInc').disabled = state.children >= 12;
+    el('sharedDec').disabled = state.sharedChildren <= 0;
+    el('sharedInc').disabled = state.sharedChildren >= 12;
+
+    const canCaseT = state.status === 'single' && (state.children + state.sharedChildren) > 0;
+    const caseTBtn = el('caseTBtn');
+    caseTBtn.disabled = !canCaseT;
+    caseTBtn.setAttribute('aria-pressed', String(canCaseT && state.isolated));
+
+    el('invalidityBtn').setAttribute('aria-pressed', String(state.invalidity));
+
+    // Sync hero results
+    el('partsOut').textContent = fmtParts(res.totalParts, code);
+    el('taxOut').textContent = fmtEuro(res.netTax, code);
+    el('tmiOut').textContent = fmtPct(res.baremeTmi * 100, code, 0);
+
+    const tmiNote = el('tmiNote');
+    if (res.isCapped && res.effectiveTmi !== res.baremeTmi) {
+      tmiNote.hidden = false;
+      tmiNote.textContent = t.tmiCappedNote
+        .replace('{baremeTmi}', fmtPct(res.baremeTmi * 100, code, 0))
+        .replace('{baseTmi}', fmtPct(res.effectiveTmi * 100, code, 0));
+    } else {
+      tmiNote.hidden = true;
+      tmiNote.textContent = '';
+    }
+
+    el('rateOut').textContent = fmtPct(res.effectiveRate, code, 1);
+    el('savingsOut').textContent = fmtEuro(res.qfSavings, code);
+    el('quotientOut').textContent = fmtEuro(res.quotient, code);
+
+    const plafBanner = el('plafBanner');
+    const plafText = el('plafText');
+    if (res.extraParts <= 0) {
+      plafBanner.dataset.tone = 'neutral';
+      plafText.textContent = t.plafStatusNone;
+    } else if (res.isCapped) {
+      plafBanner.dataset.tone = 'hit';
+      plafText.textContent = t.plafStatusHit
+        .replace('{cap}', fmtEuro(res.maxAdvantage, code))
+        .replace('{impact}', fmtEuro(res.plafondImpact, code));
+    } else {
+      plafBanner.dataset.tone = 'ok';
+      plafText.textContent = t.plafStatusOk.replace('{savings}', fmtEuro(res.qfSavings, code));
+    }
+
+    const extraNote = el('extraNote');
+    const notes = [];
+    if (res.decote > 0) notes.push(t.decoteNote.replace('{decote}', fmtEuro(res.decote, code)));
+    if (res.netTax > 0 && res.netTax < 61) notes.push(t.collectionThresholdNote);
+    extraNote.hidden = notes.length === 0;
+    extraNote.textContent = notes.join(' ');
+
+    // Brackets table
+    const tbody = el('bracketsBody');
+    tbody.replaceChildren();
+    for (const sl of res.slices) {
+      const tr = document.createElement('tr');
+      if (sl.rate === res.baremeTmi && (res.quotient > 0 || sl.min === 0)) {
+        tr.className = 'is-marginal';
+      }
+      const rangeTd = document.createElement('td');
+      rangeTd.dir = 'ltr';
+      rangeTd.textContent = sl.max === Infinity
+        ? `> ${fmtEuro(sl.min, code)}`
+        : `${fmtEuro(sl.min, code)} – ${fmtEuro(sl.max, code)}`;
+
+      const rateTd = document.createElement('td');
+      rateTd.dir = 'ltr';
+      rateTd.textContent = fmtPct(sl.rate * 100, code, 0);
+
+      const baseTd = document.createElement('td');
+      baseTd.dir = 'ltr';
+      baseTd.textContent = fmtEuro(sl.base, code);
+
+      const taxTd = document.createElement('td');
+      taxTd.dir = 'ltr';
+      taxTd.textContent = fmtEuro(sl.householdTax, code);
+
+      tr.append(rangeTd, rateTd, baseTd, taxTd);
+      tbody.append(tr);
+    }
+
+    // Liquidation summary
+    const liq = el('liquidationList');
+    liq.replaceChildren();
+    const addLiqRow = (label, value, isTotal = false) => {
+      const row = document.createElement('div');
+      row.className = isTotal ? 'liq-row is-total' : 'liq-row';
+      const dt = document.createElement('dt');
+      dt.textContent = label;
+      const dd = document.createElement('dd');
+      dd.dir = 'ltr';
+      dd.textContent = value;
+      row.append(dt, dd);
+      liq.append(row);
+    };
+
+    const refPlural = res.refParts > 1 ? 's' : '';
+    const plural = res.totalParts > 1 ? 's' : '';
+    addLiqRow(
+      t.liqBase.replace('{refParts}', fmtParts(res.refParts, code)).replace('{refPlural}', refPlural),
+      fmtEuro(res.baseTax, code)
+    );
+    addLiqRow(
+      t.liqUnplaf.replace('{parts}', fmtParts(res.totalParts, code)).replace('{plural}', plural),
+      fmtEuro(res.unplafTax, code)
+    );
+    if (res.extraParts > 0) {
+      addLiqRow(t.liqMaxAdv, fmtEuro(res.maxAdvantage, code));
+      if (res.isCapped) {
+        addLiqRow(t.liqPlafImpact, '+' + fmtEuro(res.plafondImpact, code));
+      }
+    }
+    if (res.decote > 0) {
+      addLiqRow(t.liqDecote, '−' + fmtEuro(res.decote, code));
+    }
+    addLiqRow(t.liqFinal, fmtEuro(res.netTax, code), true);
+  }
+
+  function translate() {
+    const code = getLang();
+    const t = messages[code];
+    document.documentElement.lang = code;
+    document.documentElement.dir = 'ltr';
+    document.title = t.appTitle;
+    language.options[0].textContent = t.auto;
+    language.value = choice || 'auto';
+    for (const id of ['language', 'help', 'close']) {
+      el(id)?.setAttribute('aria-label', t[id]);
+    }
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      if (t[key]) node.textContent = t[key];
+    }
+    const fb = el('feedback');
+    if (fb) {
+      const ver = typeof RELEASE === 'string' ? RELEASE : '';
+      const params = new URLSearchParams({ app: 'fr-quotient-familial', v: ver, lang: code });
+      fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+    }
+    render();
+  }
+
+  language.onchange = () => {
+    choice = matchLanguage(language.value);
+    try {
+      if (choice) localStorage.setItem('archive:fr-quotient-familial:v002:' + langKey, choice);
+      else localStorage.removeItem('archive:fr-quotient-familial:v002:' + langKey);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  };
+
+  window.addEventListener('languagechange', () => { if (!choice) translate(); });
+  el('help').onclick = () => dialog.showModal();
+
+  // Input listeners
+  const incomeInput = el('incomeInput');
+  incomeInput.addEventListener('focus', () => {
+    incomeInput.value = String(state.income);
+    incomeInput.select();
+  });
+  incomeInput.addEventListener('input', () => {
+    const digits = incomeInput.value.replace(/[^\d]/g, '');
+    state.income = clampInt(digits || '0', 0, 50000000, 0);
+    saveState();
+    render();
+  });
+  incomeInput.addEventListener('blur', () => render());
+
+  for (const btn of document.querySelectorAll('.preset-chip')) {
+    btn.onclick = () => {
+      state.income = Number(btn.dataset.preset);
+      saveState();
+      render();
+    };
+  }
+
+  for (const btn of document.querySelectorAll('.seg-btn')) {
+    btn.onclick = () => {
+      state.status = btn.dataset.status;
+      if (state.status !== 'single') state.isolated = false;
+      saveState();
+      render();
+    };
+  }
+
+  const stepField = (field, delta) => {
+    state[field] = clampInt(state[field] + delta, 0, 12, state[field]);
+    if (state.children + state.sharedChildren === 0) state.isolated = false;
+    saveState();
+    render();
+  };
+  el('childrenDec').onclick = () => stepField('children', -1);
+  el('childrenInc').onclick = () => stepField('children', 1);
+  el('sharedDec').onclick = () => stepField('sharedChildren', -1);
+  el('sharedInc').onclick = () => stepField('sharedChildren', 1);
+
+  el('caseTBtn').onclick = () => {
+    if (el('caseTBtn').disabled) return;
+    state.isolated = !state.isolated;
+    saveState();
+    render();
+  };
+
+  el('invalidityBtn').onclick = () => {
+    state.invalidity = !state.invalidity;
+    saveState();
+    render();
+  };
+
+  function performReset() {
+    undoSnapshot = { ...state };
+    state = sanitizeState(DEFAULT_STATE);
+    saveState();
+    render();
+    const code = getLang();
+    showToast(messages[code].resetDone, 4500, () => {
+      if (!undoSnapshot) return;
+      state = sanitizeState(undoSnapshot);
+      undoSnapshot = null;
+      saveState();
+      render();
+    });
+  }
+
+  el('resetBtn').onclick = performReset;
+  el('errorReset').onclick = () => {
+    el('errorBanner').hidden = true;
+    performReset();
+  };
+
+  el('shareBtn').onclick = async () => {
+    const code = getLang();
+    const t = messages[code];
+    const res = computeQuotientFamilial(state);
+    const plafLine = res.extraParts <= 0
+      ? t.plafStatusNone
+      : res.isCapped
+        ? t.plafStatusHit.replace('{cap}', fmtEuro(res.maxAdvantage, code)).replace('{impact}', fmtEuro(res.plafondImpact, code))
+        : t.plafStatusOk.replace('{savings}', fmtEuro(res.qfSavings, code));
+    const summary = t.shareBody
+      .replace('{income}', fmtEuro(res.state.income, code))
+      .replace('{parts}', fmtParts(res.totalParts, code))
+      .replace('{quotient}', fmtEuro(res.quotient, code))
+      .replace('{tax}', fmtEuro(res.netTax, code))
+      .replace('{tmi}', fmtPct(res.baremeTmi * 100, code, 0))
+      .replace('{rate}', fmtPct(res.effectiveRate, code, 1))
+      .replace('{plaf}', plafLine);
+    const shareUrl = buildScenarioUrl();
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: t.shareTitle,
+          text: summary,
+          url: location.protocol === 'file:' ? undefined : shareUrl
+        });
+        showToast(t.shareSuccess);
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+
+    const fullText = location.protocol === 'file:' ? summary : `${summary}\n${shareUrl}`;
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(fullText);
+        showToast(t.copiedSuccess);
+        return;
+      } catch {}
+    }
+    showToast(t.copyFallback, 3000);
+  };
+
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key === '?' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
+      event.preventDefault();
+      if (!dialog.open) dialog.showModal();
+    }
+  });
+
+  window.addEventListener('error', () => {
+    el('errorBanner').hidden = false;
+  });
+  window.addEventListener('unhandledrejection', () => {
+    el('errorBanner').hidden = false;
+  });
+
+  translate();
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    BAREME_2026,
+    PLAFOND_2026,
+    DEFAULT_STATE,
+    sanitizeState,
+    computeBareme,
+    computeQuotientFamilial
+  };
+}
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'fr-quotient-familial-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
